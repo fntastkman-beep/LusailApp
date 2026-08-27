@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/png" href="assets/brand/lusail-logo.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>لوحة التحكم - إدارة مشاريع التشطيب</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="print-header" id="universalPrintHeader">
+  <div class="brand">
+    <img src="assets/brand/lusail-logo.png" alt="لوسيل" class="print-brand-logo">
+    <div>
+      <div class="company">لوسيل للتطوير العقاري وإدارة الفنادق</div>
+      <div class="report-title" id="printPageTitle">—</div>
+      <div class="report-project">المشروع: <b id="printProjectName">—</b> | العميل: <b id="printClientName">—</b></div>
+    </div>
+  </div>
+  <div class="meta">تاريخ الطباعة: <b id="printDate">—</b><br>حالة المستند: <b>نسخة رسمية</b></div>
+</div>
+
+<div class="app-shell" style="max-width:560px">
+
+  <div class="topbar">
+    <div class="title-block">
+      <div class="brand-mark"><i class="fa-solid fa-building-shield"></i></div>
+      <div>
+        <h1 style="font-size:1.05rem">لوحة التحكم</h1>
+        <div class="sub">لوسيل للتطوير العقاري وإدارة الفنادق</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <div class="icon-btn ripple" title="الشقق" onclick="location.href='apartments.html'"><i class="fa-solid fa-building"></i></div>
+      <div class="icon-btn ripple" title="تسجيل الخروج" id="logoutBtn"><i class="fa-solid fa-right-from-bracket"></i></div>
+    </div>
+  </div>
+
+  <!-- Stat grid -->
+  <div class="stat-grid fade-in">
+    <div class="stat-card">
+      <div class="lbl">مشاريع نشطة</div>
+      <div class="val" id="statActive">--</div>
+      <div class="delta up"><i class="fa-solid fa-circle-play"></i> شغالة حاليًا</div>
+    </div>
+  </div>
+
+  <!-- Quick actions -->
+  <div class="section-head">
+    <h2>إجراءات سريعة</h2>
+    <i class="fa-solid fa-bolt dots"></i>
+  </div>
+  <div class="tool-grid fade-in">
+    <div class="tool-card ripple" id="qaAddApt">
+      <div class="ic ic-blue"><i class="fa-solid fa-building-circle-plus"></i></div>
+      <div class="lbl">مشروع جديد</div>
+    </div>
+    <div class="tool-card ripple" onclick="location.href='expense-add.html'">
+      <div class="ic ic-red"><i class="fa-solid fa-circle-plus"></i></div>
+      <div class="lbl">إضافة مصروف</div>
+    </div>
+    <div class="tool-card ripple" onclick="location.href='payments.html'">
+      <div class="ic ic-green"><i class="fa-solid fa-money-bill-wave"></i></div>
+      <div class="lbl">دفعة عميل</div>
+    </div>
+    <div class="tool-card ripple" onclick="location.href='apartment-report.html'">
+      <div class="ic ic-purple"><i class="fa-regular fa-file-pdf"></i></div>
+      <div class="lbl">التقرير التفصيلي</div>
+    </div>
+  </div>
+
+  <!-- Projects -->
+  <div class="section-head">
+    <h2>المشاريع</h2>
+    <span class="badge-count" id="cntApt">0</span>
+  </div>
+  <div id="aptList" class="fade-in"></div>
+
+  <hr class="divider">
+</div>
+
+<div class="print-footer"><span>لوسيل للتطوير العقاري وإدارة الفنادق — مستند رسمي</span><span>للاستخدام الإداري والتوثيقي</span></div>
+
+<script src="assets/js/idb.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="assets/js/app.js"></script>
+<script>
+(async function(){
+  await Store.init();
+  if (!Store.Auth.guard()) return;
+
+  const stats = await Store.computeGlobalStats();
+
+  document.getElementById("statActive").textContent = Store.fmtNumber(stats.active, 0);
+  document.getElementById("cntApt").textContent = Store.fmtNumber(stats.totalApartments, 0);
+
+  const currentId = Store.getCurrentApartmentId();
+  document.getElementById("aptList").innerHTML = stats.apartments.map(a => `
+    <div class="apt-card ripple" data-id="${a.id}">
+      <div class="apt-ic"><i class="fa-solid fa-building"></i></div>
+      <div class="info">
+        <strong>${a.name}</strong>
+        <span>${a.status || "شغال"}</span>
+      </div>
+      ${a.id===currentId ? '<span class="current-tag">الحالية</span>' : ''}
+    </div>`).join("") || '<div class="empty-state"><div class="ic"><i class="fa-solid fa-building"></i></div><p>لا توجد مشاريع بعد</p></div>';
+
+  document.querySelectorAll("#aptList .apt-card").forEach(card=>{
+    card.addEventListener("click", ()=>{
+      Store.setCurrentApartmentId(card.getAttribute("data-id"));
+      location.href = "index.html";
+    });
+  });
+
+  document.getElementById("qaAddApt").addEventListener("click", () => location.href = "apartments.html");
+  document.getElementById("logoutBtn").addEventListener("click", async ()=>{
+    const ok = await appConfirm({title:"تسجيل الخروج", text:"هل تريد تسجيل الخروج؟", icon:"question"});
+    if (ok) Store.Auth.logout();
+  });
+})();
+</script>
+
+<script>
+(async function(){
+  try{
+    if(!window.Store) return;
+    const apt = await Store.Apartments.get(Store.getCurrentApartmentId());
+    const titleEl=document.getElementById('pageH1')||document.querySelector('h1');
+    const title=(titleEl&&titleEl.textContent.trim())||document.title||'تقرير';
+    const pt=document.getElementById('printPageTitle'); if(pt) pt.textContent=title.replace(/\s+/g,' ');
+    const pn=document.getElementById('printProjectName'); if(pn) pn.textContent=apt?.name||'—';
+    const pc=document.getElementById('printClientName'); if(pc) pc.textContent=apt?.clientName||'—';
+    const pd=document.getElementById('printDate'); if(pd) pd.textContent=Store.fmtDate(Store.todayISO());
+  }catch(e){}
+})();
+</script>
+</body>
+</html>

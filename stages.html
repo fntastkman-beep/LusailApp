@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/png" href="assets/brand/lusail-logo.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>بنود التنفيذ - إدارة مشاريع التشطيب</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+<link rel="stylesheet" href="assets/css/style.css">
+<style>
+  .stage-row{ display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px 16px; margin-bottom:10px; cursor:pointer; }
+  .stage-order{ width:28px;height:28px;border-radius:8px;background:var(--bg-elev);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.75rem;color:var(--text-dim); flex:none; }
+  .stage-dot{ width:10px;height:10px;border-radius:50%; flex:none; }
+  .stage-info{ flex:1; min-width:0; }
+  .stage-info strong{ font-size:.86rem; display:block; }
+  .stage-progress-track{ height:6px; border-radius:6px; background:rgba(255,255,255,.06); margin-top:6px; overflow:hidden; }
+  .stage-progress-fill{ height:100%; border-radius:6px; }
+  .stage-pct{ font-size:.72rem; color:var(--text-dim); flex:none; width:40px; text-align:left; }
+  .stage-price{ font-size:.68rem; color:var(--text-dim); margin-top:4px; }
+</style>
+</head>
+<body>
+
+<div class="print-header" id="universalPrintHeader">
+  <div class="brand">
+    <img src="assets/brand/lusail-logo.png" alt="لوسيل" class="print-brand-logo">
+    <div>
+      <div class="company">لوسيل للتطوير العقاري وإدارة الفنادق</div>
+      <div class="report-title" id="printPageTitle">—</div>
+      <div class="report-project">المشروع: <b id="printProjectName">—</b> | العميل: <b id="printClientName">—</b></div>
+    </div>
+  </div>
+  <div class="meta">تاريخ الطباعة: <b id="printDate">—</b><br>حالة المستند: <b>نسخة رسمية</b></div>
+</div>
+
+<div class="app-shell" style="max-width:560px">
+  <div class="page-title-row">
+    <div class="title-block">
+      <i class="fa-solid fa-chevron-left back-chevron" onclick="location.href='index.html'" style="cursor:pointer"></i>
+      <h1>بنود المشروع - المراحل</h1>
+    </div>
+  </div>
+  <p class="text-dim" style="font-size:.78rem;margin:-6px 0 12px">مراحل التنفيذ ثابتة بنفس الترتيب في كل المشاريع ولا يمكن تعديلها أو إضافة مراحل جديدة إليها — يمكن فقط تحديث نسبة الإنجاز لكل مرحلة.</p>
+
+  <div id="stageList" class="fade-in"></div>
+  <div id="emptyState" class="empty-state d-none">
+    <div class="ic"><i class="fa-solid fa-list-check"></i></div>
+    <p>لا توجد مراحل مضافة بعد</p>
+  </div>
+</div>
+
+<div class="print-footer"><span>لوسيل للتطوير العقاري وإدارة الفنادق — مستند رسمي</span><span>للاستخدام الإداري والتوثيقي</span></div>
+
+<script src="assets/js/idb.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="assets/js/app.js"></script>
+<script>
+(async function(){
+  await Store.init();
+  if (!Store.Auth.guard()) return;
+
+  let stages = [];
+
+  async function loadAndRender(){
+    const all = await Store.Stages.list();
+    // only the fixed stage set is shown/used anywhere in the system
+    stages = all.filter(s => Store.STAGE_NAMES.includes(s.name)).sort((a,b)=>(a.order||0)-(b.order||0));
+    render();
+  }
+
+  function render(){
+    if (stages.length === 0){
+      document.getElementById("stageList").innerHTML = "";
+      document.getElementById("emptyState").classList.remove("d-none");
+      return;
+    }
+    document.getElementById("emptyState").classList.add("d-none");
+    let html = "";
+    stages.forEach(s=>{
+      html += `
+      <div class="stage-row ripple" data-id="${s.id}">
+        <div class="stage-order">${s.order||0}</div>
+        <div class="stage-dot" style="background:${s.color||'#5B6CFF'}"></div>
+        <div class="stage-info">
+          <strong>${s.name}</strong>
+          <div class="stage-progress-track"><div class="stage-progress-fill" style="width:${s.progress||0}%;background:${s.color||'#5B6CFF'}"></div></div>
+          <div class="stage-price">${s.price ? Store.fmtMoney(s.price) : "بدون سعر متفق عليه"}</div>
+        </div>
+        <div class="stage-pct">${s.progress||0}%</div>
+      </div>`;
+    });
+    document.getElementById("stageList").innerHTML = html;
+    if (window.bindRipple) window.bindRipple();
+    document.querySelectorAll(".stage-row").forEach(row=>{
+      row.addEventListener("click", ()=>showStage(row.getAttribute("data-id")));
+    });
+  }
+
+  window.showStage = function(id){
+    const s = stages.find(x=>x.id===id);
+    Swal.fire({
+      title: s.name,
+      html: `<p>الترتيب: ${s.order||0}</p><p>نسبة الإنجاز: ${s.progress||0}%</p><p>السعر المتفق عليه: ${s.price ? Store.fmtMoney(s.price) : "غير محدد"}</p>`,
+      confirmButtonText: "تحديث البيانات", showCancelButton: true, cancelButtonText: "إغلاق",
+    }).then(r=>{
+      if (r.isConfirmed) openProgressForm(s);
+    });
+  };
+
+  // Stages themselves are fixed (name/order/existence can't change) —
+  // the only things editable per stage are its progress percentage and
+  // the price agreed with the client for that stage's work (used by
+  // the remaining-works report to value finished vs. remaining work).
+  function openProgressForm(existing){
+    Swal.fire({
+      title: "تحديث بيانات المرحلة",
+      html: `<p style="margin-bottom:8px">${existing.name}</p>
+        <input id="swProgress" class="swal2-input" type="text" inputmode="numeric" placeholder="نسبة الإنجاز %" value="${existing.progress||0}">
+        <input id="swPrice" class="swal2-input" type="text" inputmode="decimal" data-numfmt="1" placeholder="السعر المتفق عليه لهذه المرحلة" value="${existing.price ? Store.fmtNumber(existing.price) : ''}">`,
+      confirmButtonText: "حفظ", showCancelButton:true, cancelButtonText:"إلغاء",
+      preConfirm: () => ({
+        progress: Math.max(0, Math.min(100, parseFormattedNumber(document.getElementById("swProgress").value) || 0)),
+        price: parseFormattedNumber(document.getElementById("swPrice").value) || 0,
+      })
+    }).then(async r=>{
+      if(!r.isConfirmed) return;
+      await Store.Stages.update(existing.id, r.value);
+      appToast("تم تحديث بيانات المرحلة", "success");
+      loadAndRender();
+    });
+  }
+
+  loadAndRender();
+})();
+</script>
+
+<script>
+(async function(){
+  try{
+    if(!window.Store) return;
+    const apt = await Store.Apartments.get(Store.getCurrentApartmentId());
+    const titleEl=document.getElementById('pageH1')||document.querySelector('h1');
+    const title=(titleEl&&titleEl.textContent.trim())||document.title||'تقرير';
+    const pt=document.getElementById('printPageTitle'); if(pt) pt.textContent=title.replace(/\s+/g,' ');
+    const pn=document.getElementById('printProjectName'); if(pn) pn.textContent=apt?.name||'—';
+    const pc=document.getElementById('printClientName'); if(pc) pc.textContent=apt?.clientName||'—';
+    const pd=document.getElementById('printDate'); if(pd) pd.textContent=Store.fmtDate(Store.todayISO());
+  }catch(e){}
+})();
+</script>
+</body>
+</html>

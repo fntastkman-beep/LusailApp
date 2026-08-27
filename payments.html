@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/png" href="assets/brand/lusail-logo.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>دفعات العملاء - إدارة مشاريع التشطيب</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+
+<div class="print-header" id="universalPrintHeader">
+  <div class="brand">
+    <img src="assets/brand/lusail-logo.png" alt="لوسيل" class="print-brand-logo">
+    <div>
+      <div class="company">لوسيل للتطوير العقاري وإدارة الفنادق</div>
+      <div class="report-title" id="printPageTitle">—</div>
+      <div class="report-project">المشروع: <b id="printProjectName">—</b> | العميل: <b id="printClientName">—</b></div>
+    </div>
+  </div>
+  <div class="meta">تاريخ الطباعة: <b id="printDate">—</b><br>حالة المستند: <b>نسخة رسمية</b></div>
+</div>
+
+<div class="app-shell">
+  <div class="topbar">
+    <div class="title-block">
+      <i class="fa-solid fa-chevron-left back-chevron" onclick="location.href='index.html'" style="cursor:pointer"></i>
+      <h1 id="pageH1">دفعات العميل</h1>
+    </div>
+  </div>
+
+  <div class="hero-total green fade-in">
+    <div>
+      <div class="label">إجمالي المحصل من العميل</div>
+      <div class="value" id="totalCollected">0.00 ج.م</div>
+      <div class="label mt-1">عدد الدفعات: <span id="payCount">0</span></div>
+    </div>
+    <div class="ic"><i class="fa-solid fa-wallet"></i></div>
+  </div>
+
+  <div class="section-head">
+    <h2>سجل الدفعات</h2>
+    <span style="width:4px;height:16px;background:var(--green);border-radius:4px;display:inline-block"></span>
+  </div>
+
+  <div id="paymentsList" class="fade-in"></div>
+
+  <div id="emptyState" class="empty-state d-none">
+    <div class="ic"><i class="fa-solid fa-money-bill-transfer"></i></div>
+    <p>لا توجد دفعات بعد</p>
+  </div>
+</div>
+
+<div class="fab">
+  <button class="btn-app-primary green ripple" id="addPaymentBtn">
+    <i class="fa-solid fa-plus"></i> إضافة دفعة
+  </button>
+</div>
+
+<div class="print-footer"><span>لوسيل للتطوير العقاري وإدارة الفنادق — مستند رسمي</span><span>للاستخدام الإداري والتوثيقي</span></div>
+
+<script src="assets/js/idb.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="assets/js/app.js"></script>
+<script>
+(async function(){
+  await Store.init();
+  if (!Store.Auth.guard()) return;
+
+  const apt = await Store.Apartments.get(Store.getCurrentApartmentId());
+  document.getElementById("pageH1").textContent = "دفعات العميل - " + apt.name;
+
+  let payments = [];
+
+  async function loadAndRender(){
+    payments = await Store.Payments.list();
+    payments.sort((a,b)=> new Date(b.date) - new Date(a.date));
+    render();
+  }
+
+  function render(){
+    document.getElementById("totalCollected").textContent = Store.fmtMoney(payments.reduce((s,p)=>s+(Number(p.amount)||0),0));
+    document.getElementById("payCount").textContent = payments.length;
+
+    const list = document.getElementById("paymentsList");
+    if (payments.length === 0){
+      list.innerHTML = "";
+      document.getElementById("emptyState").classList.remove("d-none");
+      return;
+    }
+    document.getElementById("emptyState").classList.add("d-none");
+    let html = '<div class="timeline">';
+    payments.forEach((p) => {
+      html += `
+      <div class="timeline-item">
+        <div class="glass-card ripple" style="padding:12px 16px;" data-id="${p.id}">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="amt" style="color:var(--green)">${Store.fmtMoney(p.amount)}</span>
+            <span class="status-chip approved">${p.method}</span>
+          </div>
+          <div class="meta mt-1">إيصال رقم ${p.receiptNo||'-'} — ${Store.fmtDate(p.date)}</div>
+          ${p.notes ? `<div class="meta mt-1">${p.notes}</div>` : ""}
+        </div>
+      </div>`;
+    });
+    html += "</div>";
+    list.innerHTML = html;
+    if (window.bindRipple) window.bindRipple();
+    document.querySelectorAll("[data-id]").forEach(card=>{
+      card.addEventListener("click", ()=> showPayment(card.getAttribute("data-id")));
+    });
+  }
+
+  function showPayment(id){
+    const p = payments.find(x=>x.id===id);
+    Swal.fire({
+      title: Store.fmtMoney(p.amount),
+      html: `<p>التاريخ: ${Store.fmtDate(p.date)}</p><p>طريقة الدفع: ${p.method}</p><p>رقم الإيصال: ${p.receiptNo||'-'}</p>${p.notes?`<p>ملاحظات: ${p.notes}</p>`:''}`,
+      showDenyButton: true, showCancelButton: true,
+      confirmButtonText: "تعديل", denyButtonText: "حذف", cancelButtonText: "إغلاق",
+    }).then(r=>{
+      if (r.isConfirmed) openForm(p);
+      if (r.isDenied) appConfirm({title:"حذف الدفعة", text:"هل أنت متأكد من حذف هذه الدفعة؟"}).then(async ok=>{
+        if(ok){ await Store.Payments.removeWithUndo(id, "الدفعة"); loadAndRender(); }
+      });
+    });
+  }
+
+  function openForm(existing){
+    Swal.fire({
+      title: existing ? "تعديل الدفعة" : "إضافة دفعة جديدة",
+      html: `
+        <input id="swAmount" class="swal2-input" placeholder="المبلغ" type="text" inputmode="decimal" data-numfmt="1" value="${existing ? Store.fmtNumber(existing.amount) : ''}">
+        <input id="swDate" class="swal2-input" type="date" value="${existing ? existing.date : Store.todayISO()}">
+        <select id="swMethod" class="swal2-select">
+          <option ${existing && existing.method==='كاش'?'selected':''}>كاش</option>
+          <option ${existing && existing.method==='تحويل بنكي'?'selected':''}>تحويل بنكي</option>
+          <option ${existing && existing.method==='فودافون كاش'?'selected':''}>فودافون كاش</option>
+          <option ${existing && existing.method==='شيك'?'selected':''}>شيك</option>
+          <option ${existing && existing.method==='إنستاباي'?'selected':''}>إنستاباي</option>
+        </select>
+        <input id="swReceipt" class="swal2-input" placeholder="رقم الإيصال" value="${existing ? (existing.receiptNo||'') : ''}">
+        <textarea id="swNotes" class="swal2-textarea" placeholder="ملاحظات">${existing ? (existing.notes||'') : ''}</textarea>
+      `,
+      confirmButtonText: "حفظ الدفعة",
+      showCancelButton: true,
+      cancelButtonText: "إلغاء",
+      focusConfirm: false,
+      preConfirm: () => {
+        const amount = parseFormattedNumber(document.getElementById("swAmount").value);
+        if (!amount){ Swal.showValidationMessage("اكتب مبلغ صحيح"); return false; }
+        return {
+          amount, date: document.getElementById("swDate").value || Store.todayISO(),
+          method: document.getElementById("swMethod").value,
+          receiptNo: document.getElementById("swReceipt").value.trim(),
+          notes: document.getElementById("swNotes").value.trim(),
+        };
+      }
+    }).then(async (r) => {
+      if (!r.isConfirmed) return;
+      if (existing) await Store.Payments.update(existing.id, r.value);
+      else await Store.Payments.add(r.value);
+      appToast(existing ? "تم تعديل الدفعة" : "تمت إضافة الدفعة بنجاح", "success");
+      loadAndRender();
+    });
+  }
+
+  document.getElementById("addPaymentBtn").addEventListener("click", ()=>openForm(null));
+  loadAndRender();
+})();
+</script>
+
+<script>
+(async function(){
+  try{
+    if(!window.Store) return;
+    const apt = await Store.Apartments.get(Store.getCurrentApartmentId());
+    const titleEl=document.getElementById('pageH1')||document.querySelector('h1');
+    const title=(titleEl&&titleEl.textContent.trim())||document.title||'تقرير';
+    const pt=document.getElementById('printPageTitle'); if(pt) pt.textContent=title.replace(/\s+/g,' ');
+    const pn=document.getElementById('printProjectName'); if(pn) pn.textContent=apt?.name||'—';
+    const pc=document.getElementById('printClientName'); if(pc) pc.textContent=apt?.clientName||'—';
+    const pd=document.getElementById('printDate'); if(pd) pd.textContent=Store.fmtDate(Store.todayISO());
+  }catch(e){}
+})();
+</script>
+</body>
+</html>

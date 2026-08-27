@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/png" href="assets/brand/lusail-logo.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الإضافات والتغييرات - إدارة مشاريع التشطيب</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css"><link rel="stylesheet" href="assets/css/style.css">
+</head><body>
+<div class="print-header" id="universalPrintHeader">
+  <div class="brand">
+    <img src="assets/brand/lusail-logo.png" alt="لوسيل" class="print-brand-logo">
+    <div>
+      <div class="company">لوسيل للتطوير العقاري وإدارة الفنادق</div>
+      <div class="report-title" id="printPageTitle">—</div>
+      <div class="report-project">المشروع: <b id="printProjectName">—</b> | العميل: <b id="printClientName">—</b></div>
+    </div>
+  </div>
+  <div class="meta">تاريخ الطباعة: <b id="printDate">—</b><br>حالة المستند: <b>نسخة رسمية</b></div>
+</div>
+
+<div class="app-shell" style="max-width:560px">
+<div class="page-title-row"><div class="title-block"><i class="fa-solid fa-chevron-left back-chevron" onclick="location.href='index.html'" style="cursor:pointer"></i><h1>الإضافات والتغييرات</h1></div><button class="icon-btn ripple" id="addBtn"><i class="fa-solid fa-plus"></i></button></div>
+<p class="text-dim" style="font-size:.78rem">سجّل أي طلب إضافي أو تغيير يطلبه العميل، مع سعر العميل وتكلفة التنفيذ وحالة الاعتماد.</p>
+<div class="stat-grid"><div class="stat-card"><div class="lbl">قيمة الإضافات المعتمدة</div><div class="val" id="approvedTotal">--</div></div><div class="stat-card"><div class="lbl">عدد الطلبات</div><div class="val" id="count">0</div></div></div>
+<div id="list"></div></div>
+<div class="print-footer"><span>لوسيل للتطوير العقاري وإدارة الفنادق — مستند رسمي</span><span>للاستخدام الإداري والتوثيقي</span></div>
+
+<script src="assets/js/idb.js"></script><script src="assets/js/core.js"></script><script src="assets/js/store.js"></script><script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script><script src="assets/js/app.js"></script>
+<script>
+(async()=>{await Store.init();if(!Store.Auth.guard())return;const aptId=Store.getCurrentApartmentId();
+const statuses=['مسودة','بانتظار موافقة العميل','موافق عليه','مرفوض'];
+async function render(){const rows=await Store.ChangeOrders.list(aptId);document.getElementById('count').textContent=rows.length;document.getElementById('approvedTotal').textContent=Store.fmtMoney(rows.filter(x=>x.status==='موافق عليه').reduce((s,x)=>s+(Number(x.clientPrice)||0),0));document.getElementById('list').innerHTML=rows.length?rows.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(x=>`<div class="list-card" style="margin-bottom:10px"><div class="txt"><strong>${x.title}</strong><span>${x.description||'بدون وصف'} • ${Store.fmtDate(x.date)}</span><span style="color:var(--primary);font-weight:800">سعر العميل: ${Store.fmtMoney(x.clientPrice)} • التكلفة: ${Store.fmtMoney(x.cost)}</span><span>${x.status}</span></div><div class="row-actions"><span class="icon-btn" data-edit="${x.id}"><i class="fa-solid fa-pen"></i></span><span class="icon-btn" data-del="${x.id}"><i class="fa-solid fa-trash"></i></span></div></div>`).join(''):'<div class="empty-state"><div class="ic"><i class="fa-solid fa-file-signature"></i></div><p>لا توجد إضافات أو تغييرات</p></div>';bind()}
+function bind(){document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=async()=>open(await Store.ChangeOrders.get(b.dataset.edit)));document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(await appConfirm({title:'حذف الطلب',text:'هل تريد حذف أمر التغيير؟',icon:'warning'})){await Store.ChangeOrders.removeWithUndo(b.dataset.del,'أمر التغيير');render()}})}
+function open(existing){Swal.fire({title:existing?'تعديل أمر تغيير':'إضافة أمر تغيير',html:`<input id="t" class="swal2-input" placeholder="عنوان الطلب" value="${existing?.title||''}"><textarea id="d" class="swal2-textarea" placeholder="الوصف">${existing?.description||''}</textarea><input id="cp" class="swal2-input" inputmode="decimal" placeholder="سعر العميل" value="${existing?.clientPrice||''}"><input id="co" class="swal2-input" inputmode="decimal" placeholder="تكلفة التنفيذ" value="${existing?.cost||''}"><input id="dt" type="date" class="swal2-input" value="${existing?.date||Store.todayISO()}"><select id="st" class="swal2-select">${statuses.map(s=>`<option ${existing?.status===s?'selected':''}>${s}</option>`).join('')}</select>`,showCancelButton:true,confirmButtonText:'حفظ',cancelButtonText:'إلغاء',preConfirm:()=>{const title=document.getElementById('t').value.trim();if(!title){Swal.showValidationMessage('اكتب عنوان الطلب');return false}return{title,description:document.getElementById('d').value.trim(),clientPrice:parseFormattedNumber(document.getElementById('cp').value),cost:parseFormattedNumber(document.getElementById('co').value),date:document.getElementById('dt').value,status:document.getElementById('st').value}}}).then(async r=>{if(!r.isConfirmed)return;if(existing)await Store.ChangeOrders.update(existing.id,r.value);else await Store.ChangeOrders.add(r.value,aptId);appToast('تم حفظ أمر التغيير','success');render()})}
+document.getElementById('addBtn').onclick=()=>open(null);render();})();
+</script>
+<script>
+(async function(){
+  try{
+    if(!window.Store) return;
+    const apt = await Store.Apartments.get(Store.getCurrentApartmentId());
+    const titleEl=document.getElementById('pageH1')||document.querySelector('h1');
+    const title=(titleEl&&titleEl.textContent.trim())||document.title||'تقرير';
+    const pt=document.getElementById('printPageTitle'); if(pt) pt.textContent=title.replace(/\s+/g,' ');
+    const pn=document.getElementById('printProjectName'); if(pn) pn.textContent=apt?.name||'—';
+    const pc=document.getElementById('printClientName'); if(pc) pc.textContent=apt?.clientName||'—';
+    const pd=document.getElementById('printDate'); if(pd) pd.textContent=Store.fmtDate(Store.todayISO());
+  }catch(e){}
+})();
+</script>
+</body></html>

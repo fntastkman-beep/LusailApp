@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/png" href="assets/brand/lusail-logo.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>تقرير حساب العميل - إدارة مشاريع التشطيب</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<style>
+  .balance-hero{ background:linear-gradient(135deg,#6b7bff,var(--accent,#5B6CFF)); border-radius:var(--radius); padding:20px; margin-bottom:14px; box-shadow:0 14px 30px -10px rgba(91,108,255,.45); }
+  .balance-hero .label{ color:rgba(255,255,255,.88); font-size:.82rem; font-weight:600; }
+  .balance-hero .value{ color:#fff; font-size:1.9rem; font-weight:900; margin-top:6px; }
+  .balance-hero .sub{ color:rgba(255,255,255,.75); font-size:.72rem; margin-top:6px; }
+  .balance-hero.owed{ background:linear-gradient(135deg,#ff8a5b,var(--red,#FF4B57)); box-shadow:0 14px 30px -10px rgba(255,75,87,.45); }
+  .balance-hero.settled{ background:linear-gradient(135deg,#1fe0a0,var(--green,#18C98D)); box-shadow:0 14px 30px -10px rgba(24,201,141,.45); }
+  .no-contract-note{ background:var(--card); border:1px dashed var(--border-strong); border-radius:var(--radius-sm); padding:14px 16px; margin-bottom:14px; font-size:.78rem; color:var(--text-dim); display:flex; align-items:center; gap:10px; }
+  .no-contract-note i{ color:var(--orange,#FF8A00); font-size:1.2rem; flex:none; }
+  .no-contract-note a{ color:var(--accent,#5B6CFF); font-weight:700; text-decoration:none; }
+</style>
+</head>
+<body class="report-page client-report">
+<div class="app-shell" style="max-width:560px">
+  <div class="official-print-header">
+    <div class="brand">
+      <img src="assets/brand/lusail-logo.png" alt="لوسيل" class="print-brand-logo">
+      <div>
+        <div class="company">لوسيل للتطوير العقاري وإدارة الفنادق</div>
+        <div class="title">تقرير حساب العميل</div>
+        <div class="project-line">المشروع: <b id="printClientProject">—</b> | العميل: <b id="printClientName">—</b></div>
+      </div>
+    </div>
+    <div class="meta">تاريخ التقرير: <b id="printClientDate">—</b><br>نوع المستند: <b>كشف حساب رسمي</b></div>
+  </div>
+  <div class="official-summary" id="clientPrintSummary">
+    <div class="box"><div class="label">قيمة الأعمال</div><div class="value" id="printContract">—</div></div>
+    <div class="box"><div class="label">إجمالي المحصل</div><div class="value good" id="printPaid">—</div></div>
+    <div class="box"><div class="label">المتبقي على العميل</div><div class="value warn" id="printDue">—</div></div>
+    <div class="box"><div class="label">صافي التدفق النقدي</div><div class="value" id="printFlow">—</div></div>
+  </div>
+  <section class="official-section">
+    <div class="official-section-title">سجل الدفعات</div>
+    <table class="official-table"><thead><tr><th>م</th><th>التاريخ</th><th>البيان</th><th>طريقة الدفع</th><th>رقم الإيصال</th><th>المبلغ</th></tr></thead>
+    <tbody id="printPaymentsBody"></tbody><tfoot><tr class="total-row"><td colspan="5">إجمالي الدفعات</td><td id="printPaymentsTotal">—</td></tr></tfoot></table>
+  </section>
+  <div class="official-note" id="printClientNote">—</div>
+  <div class="official-signatures"><div class="sig">إعداد / إدارة المشروع</div><div class="sig">اعتماد العميل</div></div>
+  <div class="official-print-footer"><span>تقرير حساب العميل — للاستخدام الإداري والتوثيقي</span><span>لوسيل للتطوير العقاري وإدارة الفنادق</span></div>
+
+  <div class="topbar">
+    <div class="title-block">
+      <i class="fa-solid fa-chevron-left back-chevron" onclick="location.href='index.html'" style="cursor:pointer"></i>
+      <h1>تقرير حساب العميل</h1>
+    </div>
+    <div class="icon-btn ripple" title="طباعة" onclick="window.print()"><i class="fa-solid fa-print"></i></div>
+  </div>
+
+  <div class="field mb-3">
+    <label class="small-lbl">المشروع</label>
+    <select class="form-select" id="aptSel"></select>
+  </div>
+
+  <div id="noContractNote" class="no-contract-note d-none">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <span>لم يتم تحديد سعر متفق عليه لأي مرحلة بعد، لذلك "المتبقي على العميل" غير محسوب. حدد سعر كل مرحلة من <a href="stages.html">مراحل التنفيذ</a> ليظهر المبلغ المتبقي بدقة.</span>
+  </div>
+
+  <div class="balance-hero fade-in" id="dueHero">
+    <div class="label">المتبقي على العميل</div>
+    <div class="value" id="statDue">--</div>
+    <div class="sub" id="dueSub"></div>
+  </div>
+
+  <div class="stat-grid fade-in">
+    <div class="stat-card">
+      <div class="lbl">إجمالي قيمة الأعمال المتفق عليها</div>
+      <div class="val" id="statContract">--</div>
+    </div>
+    <div class="stat-card">
+      <div class="lbl">إجمالي المدفوع من العميل</div>
+      <div class="val" id="statPaid">--</div>
+      <div class="delta up"><i class="fa-solid fa-arrow-trend-up"></i> <span id="payCountStat"></span> دفعة</div>
+    </div>
+    <div class="stat-card">
+      <div class="lbl">إجمالي المصروفات الفعلية</div>
+      <div class="val" id="statExpense">--</div>
+    </div>
+    <div class="stat-card">
+      <div class="lbl">صافي التدفق النقدي</div>
+      <div class="val" id="statFlow">--</div>
+      <div class="delta" id="flowDelta"></div>
+    </div>
+  </div>
+
+  <div class="section-head">
+    <h2>سجل دفعات العميل</h2>
+    <i class="fa-solid fa-money-bill-wave dots"></i>
+  </div>
+  <div id="paymentsList" class="fade-in"></div>
+  <div id="emptyState" class="empty-state d-none">
+    <div class="ic"><i class="fa-solid fa-money-bill-transfer"></i></div>
+    <p>لا توجد دفعات مسجلة بعد</p>
+  </div>
+
+  <button class="btn-app-outline" onclick="window.print()"><i class="fa-solid fa-print me-1"></i> طباعة التقرير</button>
+</div>
+
+<script src="assets/js/idb.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="assets/js/app.js"></script>
+<script>
+(async function(){
+  await Store.init();
+  if (!Store.Auth.guard()) return;
+
+  const apt = await Store.Apartments.get(Store.getCurrentApartmentId());
+
+  const allApts = await Store.Apartments.list();
+  const aptSel = document.getElementById("aptSel");
+  allApts.forEach(a => aptSel.insertAdjacentHTML("beforeend", `<option value="${a.id}" ${a.id===apt.id?'selected':''}>${a.name}</option>`));
+  aptSel.addEventListener("change", () => {
+    Store.setCurrentApartmentId(aptSel.value);
+    location.reload();
+  });
+
+  const [balance, payments] = await Promise.all([
+    Store.computeClientBalance(apt.id),
+    Store.Payments.list(apt.id),
+  ]);
+
+
+  document.getElementById("printClientProject").textContent = apt.name || "—";
+  document.getElementById("printClientName").textContent = apt.clientName || "—";
+  document.getElementById("printClientDate").textContent = Store.fmtDate(Store.todayISO());
+  document.getElementById("printContract").textContent = Store.fmtMoney(balance.totalContract);
+  document.getElementById("printPaid").textContent = Store.fmtMoney(balance.totalCollected);
+  document.getElementById("printDue").textContent = Store.fmtMoney(Math.max(0,balance.remainingDue));
+  document.getElementById("printFlow").textContent = Store.fmtMoney(balance.totalCollected - balance.totalExpense);
+
+  document.getElementById("statContract").textContent = Store.fmtMoney(balance.totalContract);
+  document.getElementById("statPaid").textContent = Store.fmtMoney(balance.totalCollected);
+  document.getElementById("payCountStat").textContent = balance.paymentCount;
+  document.getElementById("statExpense").textContent = Store.fmtMoney(balance.totalExpense);
+
+  const flow = balance.totalCollected - balance.totalExpense;
+  document.getElementById("statFlow").textContent = Store.fmtMoney(flow);
+  const flowDelta = document.getElementById("flowDelta");
+  flowDelta.textContent = flow >= 0 ? "تدفق موجب" : "عجز في التدفق النقدي";
+  flowDelta.classList.add(flow >= 0 ? "up" : "down");
+
+  if (balance.totalContract <= 0){
+    document.getElementById("noContractNote").classList.remove("d-none");
+  }
+
+  const dueHero = document.getElementById("dueHero");
+  const dueSub = document.getElementById("dueSub");
+  document.getElementById("statDue").textContent = Store.fmtMoney(Math.max(0, balance.remainingDue));
+  if (balance.totalContract <= 0){
+    dueSub.textContent = "بانتظار تحديد أسعار المراحل";
+  } else if (balance.remainingDue <= 0){
+    dueHero.classList.add("settled");
+    dueSub.textContent = balance.remainingDue < 0 ? "العميل دفع أكثر من قيمة الأعمال المتفق عليها بمقدار " + Store.fmtMoney(Math.abs(balance.remainingDue)) : "تم سداد كامل قيمة الأعمال المتفق عليها";
+  } else {
+    dueHero.classList.add("owed");
+    dueSub.textContent = "من إجمالي قيمة الأعمال " + Store.fmtMoney(balance.totalContract);
+  }
+
+
+  const printBody = document.getElementById("printPaymentsBody");
+  const sortedPrint = payments.slice().sort((a,b)=>new Date(a.date||0)-new Date(b.date||0));
+  printBody.innerHTML = sortedPrint.length
+    ? sortedPrint.map((p,i)=>`<tr><td>${i+1}</td><td>${Store.fmtDate(p.date)}</td><td>${p.description||p.name||"دفعة عميل"}</td><td>${p.method||p.paymentMethod||"—"}</td><td>${p.receiptNo||"—"}</td><td>${Store.fmtMoney(p.amount)}</td></tr>`).join("")
+    : '<tr><td colspan="6">لا توجد دفعات مسجلة.</td></tr>';
+  document.getElementById("printPaymentsTotal").textContent = Store.fmtMoney(balance.totalCollected);
+  document.getElementById("printClientNote").textContent = balance.totalContract > 0
+    ? `إجمالي قيمة الأعمال المتفق عليها: ${Store.fmtMoney(balance.totalContract)} — تم تحصيل ${Store.fmtMoney(balance.totalCollected)} — المتبقي ${Store.fmtMoney(Math.max(0,balance.remainingDue))}.`
+    : "لم يتم تحديد قيمة تعاقدية كاملة للمشروع بعد.";
+
+  document.getElementById("emptyState").classList.toggle("d-none", payments.length !== 0);
+  if (payments.length){
+    const sorted = payments.slice().sort((a,b)=> new Date(b.date) - new Date(a.date));
+    let html = '<div class="timeline">';
+    sorted.forEach(p=>{
+      html += `
+      <div class="timeline-item">
+        <div class="glass-card" style="padding:12px 16px;">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="amt" style="color:var(--green)">${Store.fmtMoney(p.amount)}</span>
+            <span class="status-chip approved">${p.method||''}</span>
+          </div>
+          <div class="meta mt-1">إيصال رقم ${p.receiptNo||'-'} — ${Store.fmtDate(p.date)}</div>
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+    document.getElementById("paymentsList").innerHTML = html;
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/png" href="assets/brand/lusail-logo.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>المشروع الحالي - إدارة مشاريع التشطيب</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+
+<div class="print-header" id="universalPrintHeader">
+  <div class="brand">
+    <img src="assets/brand/lusail-logo.png" alt="لوسيل" class="print-brand-logo">
+    <div>
+      <div class="company">لوسيل للتطوير العقاري وإدارة الفنادق</div>
+      <div class="report-title" id="printPageTitle">—</div>
+      <div class="report-project">المشروع: <b id="printProjectName">—</b> | العميل: <b id="printClientName">—</b></div>
+    </div>
+  </div>
+  <div class="meta">تاريخ الطباعة: <b id="printDate">—</b><br>حالة المستند: <b>نسخة رسمية</b></div>
+</div>
+
+<div class="app-shell">
+
+  <!-- Top bar -->
+  <div class="topbar">
+    <div class="title-block">
+      <i class="fa-solid fa-layer-group back-chevron ripple" onclick="location.href='apartments.html'" style="cursor:pointer" title="كل الشقق"></i>
+      <h1 id="pageTitle">جاري التحميل...</h1>
+    </div>
+    <div class="topbar-actions">
+      <div class="icon-btn ripple" title="لوحة التحكم" onclick="location.href='dashboard.html'"><i class="fa-solid fa-chart-pie"></i></div>
+      <div class="icon-btn ripple" title="الإعدادات" onclick="location.href='settings.html'"><i class="fa-solid fa-gear"></i></div>
+      <div class="icon-btn ripple" title="تسجيل الخروج" id="logoutBtn"><i class="fa-solid fa-right-from-bracket"></i></div>
+    </div>
+  </div>
+
+  <!-- Project card -->
+  <div class="glass-card project-card fade-in">
+    <div class="row-top">
+      <div class="icon-btn ripple" title="الإعدادات" onclick="location.href='settings.html'"><i class="fa-solid fa-gear"></i></div>
+      <div class="text-end">
+        <div class="proj-name" id="aptName">--</div>
+        <span class="status-pill green" id="aptStatusPill"><i class="fa-solid fa-circle"></i> <span id="aptStatusText">شغال</span></span>
+      </div>
+      <div class="project-badge"><i class="fa-solid fa-building"></i></div>
+    </div>
+
+    <div class="gps-alert ripple" id="gpsAlert">
+      <span id="gpsText">لم يتم تحديد موقع GPS — اضغط للتعيين</span>
+      <i class="fa-solid fa-location-crosshairs"></i>
+    </div>
+  </div>
+
+  <!-- Financial & project summary -->
+  <div class="fin-grid fade-in">
+    <div class="fin-tile collected">
+      <div class="label">المحصل من العميل</div>
+      <div class="value" id="tileCollected">--</div>
+    </div>
+    <div class="fin-tile expense">
+      <div class="label">إجمالي المصروف</div>
+      <div class="value" id="tileExpense">--</div>
+    </div>
+    <div class="fin-tile remaining" style="grid-column:span 2">
+      <div>
+        <div class="label" id="tileBalanceLabel">الرصيد (المحصل - المصروف)</div>
+        <div class="value" id="tileBalance">--</div>
+      </div>
+      <div class="mini-icon"><i class="fa-solid fa-wallet"></i></div>
+    </div>
+  </div>
+
+  <div class="action-row ripple" id="supervisionBtn">
+    <div>
+      <span>تفعيل نسبة الإشراف</span>
+      <div class="desc">حساب أرباح الإشراف تلقائيًا من المصاريف</div>
+    </div>
+    <div class="r-icon"><i class="fa-solid fa-table-cells"></i></div>
+  </div>
+
+  <!-- تفاصيل الشقة -->
+  <div class="section-head">
+    <h2>تفاصيل الشقة</h2>
+    <i class="fa-solid fa-grip fa-sm dots"></i>
+  </div>
+
+  <div class="tool-grid fade-in">
+    <div class="tool-card ripple" onclick="location.href='expenses.html'">
+      <div class="ic ic-red"><i class="fa-regular fa-file-lines"></i></div>
+      <div class="lbl">المصروفات</div>
+    </div>
+    <div class="tool-card ripple" onclick="location.href='expense-add.html'">
+      <div class="ic ic-blue"><i class="fa-solid fa-circle-plus"></i></div>
+      <div class="lbl">إضافة مصروف</div>
+    </div>
+    <div class="tool-card ripple" onclick="location.href='payments.html'">
+      <div class="ic ic-orange"><i class="fa-solid fa-money-bill-wave"></i></div>
+      <div class="lbl">دفعات العميل</div>
+    </div>
+    <div class="tool-card ripple" onclick="location.href='photos.html'">
+      <div class="ic ic-purple"><i class="fa-regular fa-image"></i></div>
+      <div class="lbl">الصور</div>
+    </div>
+    <div class="tool-card ripple" onclick="location.href='documents.html'">
+      <div class="ic ic-blue"><i class="fa-regular fa-file-lines"></i></div>
+      <div class="lbl">المستندات</div>
+    </div>
+    <div class="tool-card ripple" onclick="location.href='remaining-works-report.html'">
+      <div class="ic ic-green"><i class="fa-solid fa-list-check"></i></div>
+      <div class="lbl">الأعمال المتبقية</div>
+    </div>
+    <div class="tool-card ripple" onclick="location.href='apartment-report.html'">
+      <div class="ic ic-purple"><i class="fa-regular fa-file-pdf"></i></div>
+      <div class="lbl">التقرير التفصيلي</div>
+    </div>
+    <div class="tool-card ripple" onclick="location.href='settings.html'">
+      <div class="ic ic-orange"><i class="fa-solid fa-gear"></i></div>
+      <div class="lbl">الإعدادات</div>
+    </div>
+  </div>
+
+  <!-- التقارير والإدارة -->
+  <div class="section-head">
+    <h2>روابط سريعة</h2>
+    <i class="fa-solid fa-chart-simple dots" style="color:var(--green)"></i>
+  </div>
+
+  <div class="list-card ripple" onclick="location.href='dashboard.html'">
+    <div class="txt">
+      <strong>لوحة التحكم الرئيسية</strong>
+      <span>نظرة عامة على كل المشاريع مجتمعة</span>
+    </div>
+    <div class="ic-wrap ic-purple"><i class="fa-solid fa-chart-pie"></i></div>
+  </div>
+
+  <div class="list-card ripple" onclick="location.href='apartments.html'">
+    <div class="txt">
+      <strong>الشقق / المشاريع</strong>
+      <span>إدارة كل الشقق والتنقل بينها</span>
+    </div>
+    <div class="ic-wrap ic-blue"><i class="fa-solid fa-building"></i></div>
+  </div>
+
+  <hr class="divider">
+
+</div>
+
+<div class="home-indicator d-none d-md-none"></div>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+<div class="print-footer"><span>لوسيل للتطوير العقاري وإدارة الفنادق — مستند رسمي</span><span>للاستخدام الإداري والتوثيقي</span></div>
+
+<script src="assets/js/idb.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="assets/js/app.js"></script>
+<script>
+(async function(){
+  await Store.init();
+  if (!Store.Auth.guard()) return;
+
+  const apt = await Store.Apartments.get(Store.getCurrentApartmentId());
+  document.getElementById("pageTitle").textContent = apt.name;
+  document.getElementById("aptName").textContent = apt.name;
+  document.getElementById("aptStatusText").textContent = apt.status || "شغال";
+  document.title = apt.name + " - نظام إدارة مصروفات الشقق";
+  if ((apt.status||"شغال") !== "شغال") document.getElementById("aptStatusPill").classList.replace("green","red");
+  if (apt.gpsSet) document.getElementById("gpsText").textContent = "تم تحديد موقع المشروع";
+
+  const overview = await Store.computeProjectOverview(apt.id);
+  const totals = overview.totals;
+  document.getElementById("tileExpense").textContent = Store.fmtMoney(totals.totalExpense);
+  document.getElementById("tileCollected").textContent = Store.fmtMoney(totals.totalCollected);
+  const balance = totals.totalCollected - totals.totalExpense;
+  document.getElementById("tileBalance").textContent = Store.fmtMoney(Math.abs(balance));
+  document.getElementById("tileBalanceLabel").textContent = balance >= 0 ? "الرصيد المتبقي معانا (المحصل - المصروف)" : "زيادة صرفناها على المحصل";
+
+  document.getElementById("gpsAlert").addEventListener("click", async () => {
+    await Store.Apartments.update(apt.id, { gpsSet: true });
+    document.getElementById("gpsText").textContent = "تم تحديد موقع المشروع";
+    appToast("تم تحديد موقع المشروع بنجاح", "success");
+  });
+  document.getElementById("supervisionBtn").addEventListener("click", () => {
+    appConfirm({ title: "تفعيل نسبة الإشراف", text: "سيتم حساب أرباح الإشراف تلقائيًا من إجمالي المصروفات (12% افتراضيًا، يمكن تعديلها من الإعدادات).", confirmText: "تفعيل" })
+      .then(async (ok) => { if (ok){ await Store.Apartments.update(apt.id, {supervisionEnabled:true}); appToast("تم تفعيل نسبة الإشراف", "success"); } });
+  });
+  document.getElementById("logoutBtn").addEventListener("click", async ()=>{
+    const ok = await appConfirm({title:"تسجيل الخروج", text:"هل تريد تسجيل الخروج؟", icon:"question"});
+    if (ok) Store.Auth.logout();
+  });
+})();
+</script>
+
+<script>
+(async function(){
+  try{
+    if(!window.Store) return;
+    const apt = await Store.Apartments.get(Store.getCurrentApartmentId());
+    const titleEl=document.getElementById('pageH1')||document.querySelector('h1');
+    const title=(titleEl&&titleEl.textContent.trim())||document.title||'تقرير';
+    const pt=document.getElementById('printPageTitle'); if(pt) pt.textContent=title.replace(/\s+/g,' ');
+    const pn=document.getElementById('printProjectName'); if(pn) pn.textContent=apt?.name||'—';
+    const pc=document.getElementById('printClientName'); if(pc) pc.textContent=apt?.clientName||'—';
+    const pd=document.getElementById('printDate'); if(pd) pd.textContent=Store.fmtDate(Store.todayISO());
+  }catch(e){}
+})();
+</script>
+</body>
+</html>

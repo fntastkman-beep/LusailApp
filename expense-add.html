@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/png" href="assets/brand/lusail-logo.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>إضافة مصروف - إدارة مشاريع التشطيب</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+
+<div class="print-header" id="universalPrintHeader">
+  <div class="brand">
+    <img src="assets/brand/lusail-logo.png" alt="لوسيل" class="print-brand-logo">
+    <div>
+      <div class="company">لوسيل للتطوير العقاري وإدارة الفنادق</div>
+      <div class="report-title" id="printPageTitle">—</div>
+      <div class="report-project">المشروع: <b id="printProjectName">—</b> | العميل: <b id="printClientName">—</b></div>
+    </div>
+  </div>
+  <div class="meta">تاريخ الطباعة: <b id="printDate">—</b><br>حالة المستند: <b>نسخة رسمية</b></div>
+</div>
+
+<div class="app-shell">
+
+  <div class="topbar">
+    <div class="title-block">
+      <i class="fa-solid fa-chevron-left back-chevron" onclick="location.href='expenses.html'" style="cursor:pointer"></i>
+      <div>
+        <h1 id="formTitle">إضافة مصروف</h1>
+        <div class="sub" id="aptSub">--</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="notice-banner fade-in">
+    <div class="ic"><i class="fa-solid fa-user-shield"></i></div>
+    <div>
+      <strong>إضافة مصروف بصلاحيات الأدمن</strong>
+      <span>سيتم اعتماد هذا المصروف فوراً في ميزانية الشقة.</span>
+    </div>
+  </div>
+
+  <form id="expenseForm" class="fade-in">
+
+    <!-- 1. Stage -->
+    <div class="form-card">
+      <div class="fc-title"><span class="step-num">1</span> المرحلة</div>
+      <div class="field mb-0">
+        <label class="small-lbl">اختر مرحلة التنفيذ</label>
+        <select class="form-select" id="stageSel" required>
+          <option value="" selected disabled>اختر المرحلة</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 2. Expense Type (loaded strictly from the chosen stage) -->
+    <div class="form-card">
+      <div class="fc-title"><span class="step-num">2</span> نوع المصروف</div>
+      <div class="field mb-0">
+        <label class="small-lbl">نوع المصروف / البند (حسب المرحلة المختارة)</label>
+        <div class="d-flex gap-2">
+          <select class="form-select" id="itemSel" required disabled style="flex:1">
+            <option value="" selected>اختر المرحلة أولاً</option>
+          </select>
+          <button type="button" class="icon-btn ripple" id="addItemBtn" title="إضافة بند جديد لهذه المرحلة" disabled><i class="fa-solid fa-plus"></i></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Payment Method -->
+    <div class="form-card">
+      <div class="fc-title"><span class="step-num">3</span> طريقة الدفع</div>
+      <div class="field mb-0">
+        <label class="small-lbl">طريقة الدفع</label>
+        <select class="form-select" id="payMethod"></select>
+      </div>
+    </div>
+
+    <!-- 4. Supplier / Worker (optional) -->
+    <div class="form-card">
+      <div class="fc-title"><span class="step-num">4</span> المورد / العامل <span class="opt-tag">اختياري</span></div>
+      <div class="seg-tabs" id="whoTabs">
+        <button type="button" class="seg-tab active" data-who="supplier">مورّد</button>
+        <button type="button" class="seg-tab" data-who="worker">عامل / مقاول</button>
+        <button type="button" class="seg-tab" data-who="none">بدون</button>
+      </div>
+      <div class="field mb-0 mt-2" id="supplierField">
+        <select class="form-select" id="supplierSel"><option value="">اختر المورد</option></select>
+      </div>
+      <div class="field mb-0 mt-2 d-none" id="workerField">
+        <select class="form-select" id="workerSel"><option value="">اختر العامل / المقاول</option></select>
+      </div>
+    </div>
+
+    <!-- 5. Quantity / Unit price / Amount -->
+    <div class="form-card">
+      <div class="fc-title"><span class="step-num">5</span> الكمية والمبلغ</div>
+      <div class="field-row">
+        <div class="field mb-0"><label class="small-lbl">الكمية</label><input type="text" inputmode="decimal" class="form-control" id="quantity" placeholder="اختياري" data-numfmt="1"></div>
+        <div class="field mb-0"><label class="small-lbl">سعر الوحدة (ج.م)</label><input type="text" inputmode="decimal" class="form-control" id="unitPrice" placeholder="اختياري" data-numfmt="1"></div>
+      </div>
+      <div class="field mt-2 mb-0">
+        <label class="small-lbl">الإجمالي (ج.م)</label>
+        <input type="text" inputmode="decimal" class="form-control" id="amount" placeholder="0.00" data-numfmt="1" required>
+        <small class="hint-text">يُحسب تلقائياً من الكمية × سعر الوحدة، ويمكن تعديله يدويًا.</small>
+      </div>
+    </div>
+
+    <!-- 6. Description -->
+    <div class="form-card">
+      <div class="fc-title"><span class="step-num">6</span> الوصف</div>
+      <div class="field mb-0">
+        <textarea class="form-control" id="descr" placeholder="وصف تفصيلي للمصروف..." rows="2"></textarea>
+      </div>
+    </div>
+
+    <!-- 7. Invoice Attachment -->
+    <div class="form-card">
+      <div class="fc-title"><span class="step-num">7</span> إرفاق الفاتورة</div>
+      <div class="dropzone" id="invoiceZone">
+        <i class="fa-regular fa-file-pdf"></i>
+        اضغط لإرفاق صورة الفاتورة
+        <small>JPG, PNG أو PDF</small>
+        <input type="file" hidden accept="image/*,application/pdf" id="invoiceFile" data-preview="#invoicePreview">
+      </div>
+      <div class="preview-strip" id="invoicePreview"></div>
+      <div class="field-row mt-2">
+        <div class="field mb-0"><label class="small-lbl">رقم الفاتورة</label><input type="text" class="form-control" id="invoiceNo" placeholder="اختياري"></div>
+        <div class="field mb-0"><label class="small-lbl">تاريخ الصرف</label><input type="date" class="form-control" id="spendDate"></div>
+      </div>
+    </div>
+
+    <!-- 8. Images -->
+    <div class="form-card">
+      <div class="fc-title"><span class="step-num">8</span> صور إضافية</div>
+      <div class="dropzone" id="imagesZone">
+        <i class="fa-regular fa-image"></i>
+        اضغط لإضافة صور من الموقع
+        <small>يمكن اختيار أكثر من صورة</small>
+        <input type="file" hidden accept="image/*" multiple id="imagesFile" data-preview="#imagesPreview">
+      </div>
+      <div class="preview-strip" id="imagesPreview"></div>
+    </div>
+
+    <div class="form-card">
+      <div class="fc-title">ملاحظات</div>
+      <div class="field mb-0">
+        <textarea class="form-control" placeholder="أي ملاحظات إضافية..." id="notes"></textarea>
+      </div>
+    </div>
+
+    <!-- 9. Save -->
+    <button type="submit" class="btn-app-primary ripple">
+      <i class="fa-solid fa-circle-check"></i> <span id="submitLbl">اعتماد وحفظ المصروف</span>
+    </button>
+    <button type="button" class="btn-app-outline" id="draftBtn">حفظ كمسودة</button>
+
+  </form>
+</div>
+
+<div class="print-footer"><span>لوسيل للتطوير العقاري وإدارة الفنادق — مستند رسمي</span><span>للاستخدام الإداري والتوثيقي</span></div>
+
+<script src="assets/js/idb.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="assets/js/app.js"></script>
+<script>
+(async function(){
+  await Store.init();
+  if (!Store.Auth.guard()) return;
+
+  const apt = await Store.Apartments.get(Store.getCurrentApartmentId());
+  document.getElementById("aptSub").textContent = apt.name;
+
+  const stageSel = document.getElementById("stageSel");
+  const itemSel = document.getElementById("itemSel");
+  const addItemBtn = document.getElementById("addItemBtn");
+  const payMethod = document.getElementById("payMethod");
+
+  const [allStages, suppliers, workers] = await Promise.all([
+    Store.Stages.list(), Store.Suppliers.list(), Store.Engineers.list(),
+  ]);
+  // Only the fixed stage set is ever offered — same order everywhere.
+  const stages = allStages.filter((s) => Store.STAGE_NAMES.includes(s.name)).sort((a,b)=>(a.order||0)-(b.order||0));
+  stages.forEach((s) => stageSel.insertAdjacentHTML("beforeend", `<option value="${s.id}">${s.name}</option>`));
+  Store.PAYMENT_METHODS.forEach((m) => payMethod.insertAdjacentHTML("beforeend", `<option>${m}</option>`));
+
+  const supplierSel = document.getElementById("supplierSel");
+  suppliers.forEach((s) => supplierSel.insertAdjacentHTML("beforeend", `<option value="${s.id}">${s.name}</option>`));
+  const workerSel = document.getElementById("workerSel");
+  workers.forEach((w) => workerSel.insertAdjacentHTML("beforeend", `<option value="${w.id}">${w.name}</option>`));
+
+  function stageName() { const s = stages.find(x=>x.id===stageSel.value); return s ? s.name : ""; }
+
+  // The "نوع المصروف" list is never a free text field — it is always
+  // loaded strictly from the chosen stage's fixed item list (plus any
+  // custom items previously added for that stage).
+  async function refreshItems(selected) {
+    const name = stageName();
+    const items = name ? await Store.getStageItems(name) : [];
+    itemSel.innerHTML = '<option value="" selected disabled>اختر نوع المصروف</option>' + items.map(i=>`<option ${i===selected?'selected':''}>${i}</option>`).join("");
+    itemSel.disabled = items.length === 0;
+    addItemBtn.disabled = !name;
+  }
+
+  stageSel.addEventListener("change", () => refreshItems());
+  addItemBtn.addEventListener("click", () => {
+    const name = stageName();
+    if (!name) return;
+    Swal.fire({
+      title: "إضافة بند جديد",
+      html: `<p style="margin-bottom:8px">للمرحلة: ${name}</p><input id="swNewItem" class="swal2-input" placeholder="اسم البند / نوع المصروف">`,
+      confirmButtonText: "إضافة", showCancelButton:true, cancelButtonText:"إلغاء",
+      preConfirm: () => {
+        const v = document.getElementById("swNewItem").value.trim();
+        if (!v) { Swal.showValidationMessage("اكتب اسم البند"); return false; }
+        return v;
+      }
+    }).then(async (r) => {
+      if (!r.isConfirmed) return;
+      await Store.CustomItems.add(name, r.value);
+      await refreshItems(r.value);
+      appToast("تمت إضافة البند بنجاح", "success");
+    });
+  });
+
+  // Supplier / Worker segmented control
+  const whoTabs = document.getElementById("whoTabs");
+  whoTabs.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-who]");
+    if (!btn) return;
+    whoTabs.querySelectorAll(".seg-tab").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    const who = btn.getAttribute("data-who");
+    document.getElementById("supplierField").classList.toggle("d-none", who !== "supplier");
+    document.getElementById("workerField").classList.toggle("d-none", who !== "worker");
+  });
+
+  const today = Store.todayISO();
+  document.getElementById("spendDate").value = today;
+
+  // Auto-calc total from quantity × unit price; the total field stays
+  // manually editable afterward for cases where it doesn't apply.
+  const qtyInput = document.getElementById("quantity");
+  const unitPriceInput = document.getElementById("unitPrice");
+  const amountInput = document.getElementById("amount");
+  function recalcTotal(){
+    const q = parseFormattedNumber(qtyInput.value), p = parseFormattedNumber(unitPriceInput.value);
+    if (qtyInput.value !== "" && unitPriceInput.value !== "") amountInput.value = formatThousandsInput((q * p).toFixed(2));
+  }
+  qtyInput.addEventListener("input", recalcTotal);
+  unitPriceInput.addEventListener("input", recalcTotal);
+
+  // ---- Edit mode ----
+  const params = new URLSearchParams(location.search);
+  const editId = params.get("id");
+  let editingExpense = null;
+  if (editId){
+    editingExpense = await Store.Expenses.get(editId);
+    if (editingExpense){
+      document.getElementById("formTitle").textContent = "تعديل مصروف";
+      document.getElementById("submitLbl").textContent = "حفظ التعديلات";
+      stageSel.value = editingExpense.stageId || "";
+      await refreshItems(editingExpense.item);
+      payMethod.value = editingExpense.paymentMethod || "كاش";
+      if (editingExpense.workerId) {
+        whoTabs.querySelector('[data-who="worker"]').click();
+        workerSel.value = editingExpense.workerId;
+      } else if (editingExpense.supplierId) {
+        whoTabs.querySelector('[data-who="supplier"]').click();
+        supplierSel.value = editingExpense.supplierId;
+      } else {
+        whoTabs.querySelector('[data-who="none"]').click();
+      }
+      if (editingExpense.quantity != null) qtyInput.value = formatThousandsInput(editingExpense.quantity);
+      if (editingExpense.unitPrice != null) unitPriceInput.value = formatThousandsInput(editingExpense.unitPrice);
+      document.getElementById("amount").value = formatThousandsInput(editingExpense.total || 0);
+      document.getElementById("descr").value = editingExpense.description || "";
+      document.getElementById("invoiceNo").value = editingExpense.invoiceNo || "";
+      document.getElementById("spendDate").value = editingExpense.date || today;
+      document.getElementById("notes").value = editingExpense.notes || "";
+    }
+  }
+
+  async function saveExpense(status){
+    const stage = stages.find(s=>s.id===stageSel.value);
+    const who = whoTabs.querySelector(".seg-tab.active").getAttribute("data-who");
+    const supplier = who === "supplier" ? suppliers.find(s=>s.id===supplierSel.value) : null;
+    const worker = who === "worker" ? workers.find(w=>w.id===workerSel.value) : null;
+
+    const invoiceInput = document.getElementById("invoiceFile");
+    const imagesInput = document.getElementById("imagesFile");
+
+    const data = {
+      date: document.getElementById("spendDate").value || today,
+      stageId: stage ? stage.id : "", stage: stage ? stage.name : "",
+      item: itemSel.value, expenseType: itemSel.value,
+      expenseGroup: stage ? stage.name : "",
+      quantity: qtyInput.value === "" ? null : parseFormattedNumber(qtyInput.value),
+      unitPrice: unitPriceInput.value === "" ? null : parseFormattedNumber(unitPriceInput.value),
+      paymentMethod: payMethod.value,
+      supplierId: supplier ? supplier.id : "", supplier: supplier ? supplier.name : "",
+      workerId: worker ? worker.id : "", worker: worker ? worker.name : "",
+      total: parseFormattedNumber(document.getElementById("amount").value),
+      description: document.getElementById("descr").value.trim(),
+      invoiceNo: document.getElementById("invoiceNo").value.trim(),
+      hasInvoice: !!(invoiceInput.files && invoiceInput.files[0]) || (editingExpense && editingExpense.hasInvoice) || false,
+      imageCount: (imagesInput.files ? imagesInput.files.length : 0) || (editingExpense ? (editingExpense.imageCount||0) : 0),
+      status: status || "معتمد",
+      notes: document.getElementById("notes").value.trim(),
+    };
+
+    if (invoiceInput.files && invoiceInput.files[0]) {
+      data.invoiceBlob = await Store.Files.compressImage(invoiceInput.files[0], 1600, 0.8);
+    }
+    if (imagesInput.files && imagesInput.files.length) {
+      const blobs = [];
+      for (const f of Array.from(imagesInput.files)) blobs.push(await Store.Files.compressImage(f, 1400, 0.75));
+      data.images = blobs;
+    }
+
+    if (editingExpense) await Store.Expenses.update(editingExpense.id, data);
+    else await Store.Expenses.add(data);
+    return data;
+  }
+
+  document.getElementById("expenseForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!stageSel.value || !itemSel.value) {
+      appToast("من فضلك أكمل المرحلة ونوع المصروف", "error");
+      return;
+    }
+    await saveExpense();
+    appToast(editingExpense ? "تم حفظ التعديلات بنجاح" : "تم اعتماد وحفظ المصروف بنجاح", "success");
+    setTimeout(() => (location.href = "expenses.html"), 1000);
+  });
+  document.getElementById("draftBtn").addEventListener("click", async () => {
+    await saveExpense("مسودة");
+    appToast("تم حفظ المصروف كمسودة", "info");
+    setTimeout(() => (location.href = "expenses.html"), 1000);
+  });
+})();
+</script>
+
+<script>
+(async function(){
+  try{
+    if(!window.Store) return;
+    const apt = await Store.Apartments.get(Store.getCurrentApartmentId());
+    const titleEl=document.getElementById('pageH1')||document.querySelector('h1');
+    const title=(titleEl&&titleEl.textContent.trim())||document.title||'تقرير';
+    const pt=document.getElementById('printPageTitle'); if(pt) pt.textContent=title.replace(/\s+/g,' ');
+    const pn=document.getElementById('printProjectName'); if(pn) pn.textContent=apt?.name||'—';
+    const pc=document.getElementById('printClientName'); if(pc) pc.textContent=apt?.clientName||'—';
+    const pd=document.getElementById('printDate'); if(pd) pd.textContent=Store.fmtDate(Store.todayISO());
+  }catch(e){}
+})();
+</script>
+</body>
+</html>
